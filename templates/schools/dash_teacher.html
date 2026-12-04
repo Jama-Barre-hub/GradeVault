@@ -3,13 +3,18 @@
 
 {% block title %}{% translate "Overview" %} · {% translate "GradeVault" %}{% endblock %}
 
+{% block body_class %}app dashboard{% endblock %}
+
 {% block content %}
-  <div class="page-head">
-    <h1>{% blocktranslate with name=user.first_name|default:user.username %}Welcome, {{ name }}{% endblocktranslate %}</h1>
-    <p>
-      {% if term %}{{ term.name }} · {{ term.academic_year }}{% else %}{% translate "No current term" %}{% endif %}
-    </p>
-  </div>
+  <header class="page-head dashboard-header">
+    <div>
+      <h1>{% blocktranslate with name=user.first_name|default:user.username %}Welcome, {{ name }}{% endblocktranslate %}</h1>
+      <p>
+        {% if term %}{{ term.name }} · {{ term.academic_year }}{% else %}{% translate "No current term" %}{% endif %}
+      </p>
+    </div>
+    <a class="btn" href="{% url 'teacher_home' %}">{% translate "All my classes" %}</a>
+  </header>
 
   <div class="stats">
     <div class="stat">
@@ -30,7 +35,6 @@
   <section class="panel">
     <div class="panel-head">
       <h2>{% translate "Marking progress" %}</h2>
-      <a class="btn light tiny" href="{% url 'teacher_home' %}">{% translate "All my classes" %}</a>
     </div>
 
     {% if rows %}
@@ -42,7 +46,7 @@
               <th>{% translate "Subject" %}</th>
               <th class="num">{% translate "Marked" %}</th>
               <th class="num">{% translate "Remaining" %}</th>
-              <th></th>
+              <th scope="col" aria-label="{% translate 'Actions' %}"></th>
             </tr>
           </thead>
           <tbody>
@@ -50,7 +54,18 @@
               <tr>
                 <td>{{ row.assignment.classroom.name }}</td>
                 <td>{{ row.assignment.subject.name }}</td>
-                <td class="num">{{ row.marked }} / {{ row.expected }}</td>
+                <td class="num">
+                  {% if row.expected %}
+                    <div class="mark-progress">
+                      <progress value="{{ row.marked }}"
+                                max="{{ row.expected }}"
+                                aria-label="{% translate 'Marks entered' %}"></progress>
+                      <span>{{ row.marked }} / {{ row.expected }}</span>
+                    </div>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
                 <td class="num">
                   {% if row.missing %}
                     <span class="pill fail">{{ row.missing }}</span>

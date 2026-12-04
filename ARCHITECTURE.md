@@ -20,7 +20,7 @@ query is allowed to leave the signed-in user's own school.
 
 | App | Owns | Key files |
 |---|---|---|
-| `accounts` | Who someone is and what they may do | `models.py`, `permissions.py`, `demo.py` |
+| `accounts` | Who someone is and what they may do | `models.py`, `permissions.py`, `mfa.py` |
 | `schools` | The academic domain and every page | `models.py`, `results.py`, `views.py`, `publishing.py`, `setup.py` |
 | `audit` | The permanent record of grade changes | `models.py` |
 
@@ -86,7 +86,8 @@ notices until a student sees another student's marks.
 | One school cannot read another's data | `schools/admin_scoping.py` → `InstitutionScopedAdmin` | `tests/test_tenancy.py` |
 | Results stay hidden until released | `Term.is_published`, checked on every student-facing query | `tests/test_results.py` |
 | Every grade change is attributable | `audit/models.py` | `tests/test_audit.py` |
-| The public demo cannot be damaged | `accounts/demo.py` → `DemoReadOnlyMiddleware` | `tests/test_demo_mode.py` |
+| Administrators and staff must verify an authenticator code | `accounts/mfa.py` → `AdminMFAMiddleware` | `tests/test_account_security.py` |
+| Ordinary account management is scoped to the school | `accounts/admin.py` → `UserAdmin` | `tests/test_account_security.py` |
 | Publication cannot happen unrecorded | `schools/publishing.py`, and `is_published` readonly in the admin | `tests/test_publishing.py` |
 | One school cannot set up another's structure | `schools/setup.py` → `institution_of`, and every lookup re-filtered | `tests/test_setup.py` |
 
@@ -114,10 +115,9 @@ well as lists**: restricting the list while leaving foreign-key pickers open
 would still let one school attach its records to another's classes, and leak
 their names in the process.
 
-A superuser has no institution and is treated as the person operating the
-deployment rather than a member of any school, so they see everything. This is
-why the demo administrator is deliberately **not** a superuser — it should see
-what a real head teacher sees.
+A superuser operates the deployment and can see all schools. A school staff
+administrator manages ordinary teacher and student accounts within their own
+school. Privileged accounts and permission assignments belong to the operator.
 
 ---
 
@@ -127,14 +127,15 @@ Middleware order in `config/settings.py` is load-bearing:
 
 - **WhiteNoise** must sit directly after `SecurityMiddleware`.
 - **LocaleMiddleware** must sit after sessions and before `CommonMiddleware`.
-- **DemoReadOnlyMiddleware** must sit after `MessageMiddleware`, since it
-  explains a refusal through a message.
-- **AxesMiddleware** must be last, because it wraps authentication.
+- **OTPMiddleware** uses the authenticated session to resolve the registered
+  device. **AdminMFAMiddleware** requires verification before privileged users
+  can open portal or Django admin pages.
+- **AxesMiddleware** turns failed sign-in lockouts into a rate-limit response.
+  The Axes backend checks attempt limits before Django checks a password.
 
-`DemoReadOnlyMiddleware` uses `process_view` rather than `__call__` because only
-after URL resolution can it tell `login` and `logout` apart from every other
-`POST` — and it matches on **URL name**, not path, so a renamed or newly added
-URL cannot silently slip past.
+A privileged sign-in completes after a valid authenticator code. GradeVault
+rotates the session key at that point. The deployment operator provisions or replaces
+the device through a management command.
 
 ---
 
@@ -156,7 +157,7 @@ open and one less tap to reach anything.
 
 ## Testing
 
-`pytest` + `pytest-django`, 316 tests, run in CI against **real PostgreSQL**.
+`pytest` + `pytest-django` run in CI against **real PostgreSQL**.
 SQLite and PostgreSQL differ in case sensitivity, constraint timing and null
 ordering, so passing on SQLite alone would not prove production is safe.
 
@@ -165,9 +166,8 @@ Three conventions:
 **Permission tests pass only when access is refused.** A test that asserts a
 403 fails loudly the day someone widens a queryset.
 
-**The negative case is tested too.** `test_demo_mode.py` proves writes are
-blocked when `DEMO_MODE` is on *and* that they still save when it is off. The
-second is the one that would otherwise break a real school.
+**Authentication tests use real sign-in requests.** The suite exercises the
+portal and Django admin password steps and verifies access after a valid code.
 
 **Tests hash passwords cheaply.** `conftest.py` swaps in MD5 for the suite only.
 Production PBKDF2 took the suite from 4 seconds to over 9 minutes, and a slow

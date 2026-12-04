@@ -35,11 +35,6 @@ services:
       - key: DJANGO_ALLOWED_HOSTS
         sync: false
 
-      # This deployment is the public demo: seeded with fictional data
-      # and refusing every write. See accounts/demo.py.
-      - key: DEMO_MODE
-        value: "True"
-
       - key: DATABASE_URL
         fromDatabase:
           name: gradevault-db

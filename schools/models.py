@@ -550,7 +550,7 @@ class Score(TimeStampedModel):
 
         Auditing happens here rather than in the caller, so a mark cannot
         be changed by forgetting to write the log entry. The one route
-        that bypasses it is bulk_create, which the demo seeder uses
+        that bypasses it is bulk_create, which bulk data imports may use
         deliberately: seeded marks are fictional and auditing them would
         bury real entries in thousands of synthetic ones.
         """

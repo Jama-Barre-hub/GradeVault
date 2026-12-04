@@ -3,13 +3,20 @@
 
 {% block title %}{% translate "Overview" %} · {% translate "GradeVault" %}{% endblock %}
 
+{% block body_class %}app dashboard{% endblock %}
+
 {% block content %}
-  <div class="page-head">
-    <h1>{% blocktranslate with name=user.first_name|default:user.username %}Welcome, {{ name }}{% endblocktranslate %}</h1>
-    {% if classroom %}
-      <p>{{ student.user.username }} · {{ classroom.name }} · {{ classroom.academic_year }}</p>
+  <header class="page-head dashboard-header">
+    <div>
+      <h1>{% blocktranslate with name=user.first_name|default:user.username %}Welcome, {{ name }}{% endblocktranslate %}</h1>
+      {% if classroom %}
+        <p>{{ student.user.username }} · {{ classroom.name }} · {{ classroom.academic_year }}</p>
+      {% endif %}
+    </div>
+    {% if latest %}
+      <a class="btn" href="{% url 'student_results' %}">{% translate "See full results" %}</a>
     {% endif %}
-  </div>
+  </header>
 
   {% if not classroom %}
     <section class="panel">
@@ -57,7 +64,6 @@
     <section class="panel">
       <div class="panel-head">
         <h2>{% blocktranslate with term=latest.term.name %}{{ term }} summary{% endblocktranslate %}</h2>
-        <a class="btn light tiny" href="{% url 'student_results' %}">{% translate "See full results" %}</a>
       </div>
       <div class="panel-body">
         <p>

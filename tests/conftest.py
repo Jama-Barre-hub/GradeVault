@@ -5,7 +5,12 @@ the tests pay for.
 """
 
 import pytest
+from django.contrib.auth import SESSION_KEY
+from django_otp import DEVICE_ID_SESSION_KEY
+from django_otp.plugins.otp_totp.models import TOTPDevice
 
+from accounts.mfa import requires_mfa
+from accounts.models import User
 from factories import SchoolFixture
 
 
@@ -16,8 +21,8 @@ def _fast_password_hashing(settings):
     Production hashes passwords with PBKDF2 at 1.5 million iterations,
     which is deliberately slow: it is what makes a stolen hash expensive
     to crack. Paying that cost thousands of times in a test suite buys
-    nothing, and it took the suite from 4 seconds to over 9 minutes once
-    the seeder tests started creating accounts in bulk.
+    nothing, and it took the suite from 4 seconds to over 9 minutes when
+    tests started creating accounts in bulk.
 
     A slow test suite is a test suite that stops being run, which quietly
     removes the protection the tests exist to provide.
@@ -42,6 +47,29 @@ def _sign_in_limits_off(settings):
     still exercised — just not by every unrelated test.
     """
     settings.AXES_ENABLED = False
+
+
+@pytest.fixture
+def client(client):
+    """Programmatic sign-in fixtures represent fully signed-in users.
+
+    Requests posted to the login page still exercise the real MFA flow.
+    """
+    login = client.login
+
+    def verified_login(**credentials):
+        signed_in = login(**credentials)
+        if signed_in:
+            session = client.session
+            user = User.objects.get(pk=session[SESSION_KEY])
+            if requires_mfa(user):
+                device, _ = TOTPDevice.objects.get_or_create(user=user, name="Test")
+                session[DEVICE_ID_SESSION_KEY] = device.persistent_id
+                session.save()
+        return signed_in
+
+    client.login = verified_login
+    return client
 
 
 @pytest.fixture

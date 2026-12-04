@@ -52,19 +52,6 @@ _RENDER_HOST = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
 if _RENDER_HOST and _RENDER_HOST not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(_RENDER_HOST)
 
-# A public demo is signed into by strangers. Reading everything is the
-# point; writing is not, because one visitor deleting the demo school
-# ends the demo for everyone who comes after. See accounts/demo.py.
-DEMO_MODE = env_bool("DEMO_MODE", False)
-
-# The password every demo account shares, printed on the public page and
-# used by `seed_demo`. One value read from one place, so the credentials
-# advertised are always the credentials that were created. It guards
-# nothing real: these accounts hold fictional data and are meant to be
-# signed into by strangers.
-DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "demo-password")
-
-
 # Application definition
 
 INSTALLED_APPS = [
@@ -76,6 +63,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # Locks an account out after repeated failed sign-ins.
     "axes",
+    "django_otp",
+    "django_otp.plugins.otp_totp",
     # GradeVault
     "accounts",
     "schools",
@@ -99,10 +88,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    # Refuses writes when DEMO_MODE is on. Sits after MessageMiddleware
-    # because it explains the refusal through a message, and does nothing
-    # at all when DEMO_MODE is off.
-    "accounts.demo.DemoReadOnlyMiddleware",
+    "django_otp.middleware.OTPMiddleware",
+    "accounts.mfa.AdminMFAMiddleware",
     # Must be last: it wraps authentication to count failed attempts.
     "axes.middleware.AxesMiddleware",
 ]
@@ -120,9 +107,6 @@ TEMPLATES = [
                 "django.template.context_processors.i18n",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                # Lets templates say so, rather than offering buttons
-                # that the middleware will only refuse.
-                "accounts.demo.demo_mode",
             ],
         },
     },
@@ -164,7 +148,11 @@ _PASSWORD_VALIDATION = "django.contrib.auth.password_validation"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": f"{_PASSWORD_VALIDATION}.UserAttributeSimilarityValidator"},
-    {"NAME": f"{_PASSWORD_VALIDATION}.MinimumLengthValidator"},
+    {
+        "NAME": f"{_PASSWORD_VALIDATION}.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 10},
+    },
+    {"NAME": "accounts.passwords.LetterAndNumberValidator"},
     {"NAME": f"{_PASSWORD_VALIDATION}.CommonPasswordValidator"},
     {"NAME": f"{_PASSWORD_VALIDATION}.NumericPasswordValidator"},
 ]
@@ -240,6 +228,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "login"
+OTP_TOTP_ISSUER = "GradeVault"
 
 
 # Email
@@ -335,6 +324,12 @@ AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",
     "django.contrib.auth.backends.ModelBackend",
 ]
+
+# Set only behind a verified ingress that appends one address per trusted hop.
+TRUSTED_PROXY_HOPS = int(os.getenv("DJANGO_TRUSTED_PROXY_HOPS", "0"))
+if TRUSTED_PROXY_HOPS < 0:
+    raise ValueError("DJANGO_TRUSTED_PROXY_HOPS must be zero or a positive integer.")
+AXES_CLIENT_IP_CALLABLE = "accounts.network.login_client_ip"
 
 AXES_FAILURE_LIMIT = 10
 

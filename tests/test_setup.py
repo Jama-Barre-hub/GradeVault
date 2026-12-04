@@ -413,18 +413,6 @@ def test_the_overview_lists_what_is_missing(client, head, hodan):
     assert "Before marks can be recorded" in response.content.decode()
 
 
-# --------------------------------------------------------------- demo mode
-
-
-def test_the_public_demo_cannot_add_a_subject(settings, client, head, hodan):
-    settings.DEMO_MODE = True
-    before = Subject.objects.count()
-
-    client.post(reverse("setup_subjects"), {"name": "Smuggled", "code": ""})
-
-    assert Subject.objects.count() == before
-
-
 # ------------------------------------------------------------- date input
 
 

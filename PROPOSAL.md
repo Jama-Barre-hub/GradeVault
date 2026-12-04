@@ -131,7 +131,7 @@ Three deliberate choices worth defending in an interview:
 7. Printable / PDF report cards
 8. Responsive interface with light and dark themes
 9. Automated test suite, with permission enforcement explicitly covered
-10. Live public deployment with read-only demo accounts for each role
+10. Deployment with school-issued accounts and administrator MFA
 
 ### Explicitly out of scope for v1
 
@@ -169,8 +169,8 @@ This system holds educational records belonging to **minors**. Three rules apply
 throughout development, without exception:
 
 1. **Only synthetic data.** Every name, admission number and grade used in
-   development, testing, screenshots and the public demo is fabricated. No real
-   student record ever enters the repository or the demo deployment.
+   development, testing and screenshots is fabricated. Real student records
+   stay in the deployment for their school.
 2. **No hand-rolled security.** Password hashing, sessions and CSRF protection
    use the framework's audited implementations.
 3. **No secrets in Git.** Keys and database credentials live in environment
@@ -194,7 +194,7 @@ the next begins.
 | **M6** | **Student portal** | Students sign in and view their own current and historical results, with a progress view | 4–6 days |
 | **M7** | **Report cards** | Printable, downloadable PDF report card per student per term | 3–5 days |
 | **M8** | **Hardening & polish** | Responsive UI, light/dark themes, accessibility pass, security review, full permission test suite | 5–7 days |
-| **M9** | **Launch** | Deployed publicly on PostgreSQL, demo accounts for all three roles, screenshots, architecture diagram, documented README | 3–4 days |
+| **M9** | **Launch** | Deployed on PostgreSQL with school-issued accounts, administrator MFA, an architecture diagram and setup instructions | 3–4 days |
 
 **Realistic total: 10–14 weeks part-time** alongside coursework.
 
@@ -208,26 +208,14 @@ breaches happen.
 
 This project succeeds if all of the following are true:
 
-- [x] A stranger can open a live URL, log in as a demo teacher, enter a mark, then log in as a demo student and see the resulting grade — *demo built and tested; awaiting the Render deploy*
+- [ ] A school can issue accounts, record a mark and publish the resulting grade through a deployed instance
 - [x] An automated test proves a student cannot retrieve another student's results
 - [x] An automated test proves a teacher cannot edit a subject they do not teach
 - [x] Every grade change is attributable to a named user with a timestamp
 - [ ] Report cards export as PDF and print correctly — *printing works; PDF download does not exist yet*
 - [x] The test suite passes in CI on every push
 - [x] The README explains the architecture well enough for another developer to run it locally in under five minutes — *see also [ARCHITECTURE.md](ARCHITECTURE.md)*
-- [x] No real student's personal data appears anywhere in the repository or demo
-
-> **Note on the first item, added with the demo.** The demo is read-only, so a
-> visitor presses Save and is told the change was not kept rather than having it
-> stored. That is a deliberate departure from the sentence as written: published
-> credentials mean anyone can use them, and a writable demo lasts until the
-> first person deletes the school. The journey a visitor actually takes — sign
-> in as a teacher, open a mark sheet, sign in as a student, see the grade the
-> system computed — is intact, and the marks on display are real computed
-> output rather than fixtures.
-
-The first three matter most. **A working demo link with credentials that a
-recruiter can actually use** is worth more than any amount of code.
+- [x] No real student's personal data appears in the repository
 
 ---
 

@@ -1,0 +1,31 @@
+{% extends "base_plain.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Verify sign-in" %} · GradeVault{% endblock %}
+
+{% block content %}
+  <section class="panel" aria-labelledby="verify-title">
+    <div class="panel-head">
+      <h1 id="verify-title">{% translate "Verify sign-in" %}</h1>
+    </div>
+    <div class="panel-body">
+      {% if has_device %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next_url }}">
+          <label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>
+          <p id="code-help" class="hint">{% translate "Enter the six-digit code from your authenticator app." %}</p>
+          {{ form.code }}
+          {{ form.code.errors }}
+          <button class="btn wide" type="submit">{% translate "Verify" %}</button>
+        </form>
+      {% else %}
+        <p>{% translate "Your account needs an authenticator. Contact the GradeVault system operator to set it up." %}</p>
+      {% endif %}
+    </div>
+  </section>
+  <form class="centred" action="{% url 'logout' %}" method="post">
+    {% csrf_token %}
+    <button class="ghost" type="submit">{% translate "Sign out" %}</button>
+  </form>
+{% endblock %}
