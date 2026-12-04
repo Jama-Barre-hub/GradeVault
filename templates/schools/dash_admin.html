@@ -3,25 +3,41 @@
 
 {% block title %}{% translate "Overview" %} · {% translate "GradeVault" %}{% endblock %}
 
+{% block body_class %}app dashboard{% endblock %}
+
 {% block content %}
-  <div class="page-head">
-    <h1>
+  <header class="page-head dashboard-header">
+    <div>
+      <h1>
+        {% if operator %}
+          {% translate "All schools" %}
+        {% elif institution %}
+          {{ institution.name }}
+        {% else %}
+          {% translate "Overview" %}
+        {% endif %}
+      </h1>
       {% if operator %}
-        {% translate "All schools" %}
-      {% elif institution %}
-        {{ institution.name }}
-      {% else %}
-        {% translate "Overview" %}
-      {% endif %}
-    </h1>
-    <p>
-      {% if operator %}
-        {% blocktranslate %}You operate this deployment, so these figures cover every school.{% endblocktranslate %}
+        <p>{% translate "Figures across all schools in this deployment." %}</p>
       {% elif year %}
-        {{ year }}{% if term %} · {{ term.name }}{% endif %}
+        <p>{{ year }}{% if term %} · {{ term.name }}{% endif %}</p>
       {% endif %}
-    </p>
-  </div>
+    </div>
+    {% if institution or operator %}
+      <div class="dashboard-actions">
+        {% if operator %}
+          <a class="btn" href="{% url 'admin:schools_institution_changelist' %}">{% translate "Manage schools" %}</a>
+        {% else %}
+          <a class="btn" href="{% url 'term_publication' %}">{% translate "Manage results" %}</a>
+          {% if user.is_staff %}
+            {% if perms.accounts.view_user or perms.accounts.change_user %}
+              <a class="btn light" href="{% url 'admin:accounts_user_changelist' %}">{% translate "Manage accounts" %}</a>
+            {% endif %}
+          {% endif %}
+        {% endif %}
+      </div>
+    {% endif %}
+  </header>
 
   {% if not institution and not operator %}
     <section class="panel">

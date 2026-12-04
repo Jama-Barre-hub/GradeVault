@@ -198,18 +198,3 @@ def test_the_render_hostname_is_not_duplicated():
 
 def test_no_render_hostname_leaves_allowed_hosts_alone():
     assert load_settings().ALLOWED_HOSTS == ["gradevault.example.com"]
-
-
-# ---------- demo mode ----------
-
-
-def test_demo_mode_is_off_unless_asked_for():
-    """A real school must be able to record marks. The demo guard is
-    opt-in for that reason, and defaults off even in production."""
-    assert load_settings().DEMO_MODE is False
-
-
-def test_demo_mode_is_on_only_for_an_explicit_true():
-    assert load_settings(DEMO_MODE="True").DEMO_MODE is True
-    assert load_settings(DEMO_MODE="False").DEMO_MODE is False
-    assert load_settings(DEMO_MODE="").DEMO_MODE is False

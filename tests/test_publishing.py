@@ -281,18 +281,3 @@ def test_marking_progress_counts_what_is_still_missing(head_teacher, hodan):
     assert progress["expected"] == 3
     assert progress["marked"] == 2
     assert progress["missing"] == 1
-
-
-# ---------------------------------------------------------- demo mode
-
-
-def test_the_public_demo_cannot_publish(settings, client, head_teacher, hodan):
-    """Publishing is a write like any other, so the demo guard covers it
-    without needing to know this screen exists."""
-    settings.DEMO_MODE = True
-    client.login(username=head_teacher.username, password=PASSWORD)
-
-    client.post(reverse(PAGE), {"action": "publish", "term": hodan.term.id})
-
-    hodan.term.refresh_from_db()
-    assert not hodan.term.is_published

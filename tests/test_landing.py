@@ -46,13 +46,12 @@ def test_the_public_page_needs_no_database_records(client):
 
 
 @pytest.mark.django_db
-def test_the_sample_report_is_labelled_as_an_example(client):
-    """The page shows a specimen result card. Anyone glancing at it must
-    be able to tell it is not a real child's marks."""
+def test_the_public_page_requires_a_school_account(client):
     body = client.get(reverse("home")).content.decode()
 
-    assert "Example only" in body
-    assert "Not a real student" in body
+    assert "Sign in with the account your school gave you." in body
+    assert "Demo sign-in details" not in body
+    assert "87.05%" not in body
 
 
 @pytest.mark.django_db

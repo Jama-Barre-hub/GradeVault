@@ -1,10 +1,36 @@
+from django import forms
 from django.contrib import admin
+from django.contrib.auth.admin import GroupAdmin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.forms import AdminUserCreationForm
+from django.contrib.auth.models import Group
 from django.utils.translation import gettext_lazy as _
 
 from schools.admin_scoping import InstitutionScopedAdmin
 
 from .models import StudentProfile, TeacherProfile, User
+
+admin.site.unregister(Group)
+
+
+@admin.register(Group)
+class OperatorGroupAdmin(GroupAdmin):
+    """Only deployment operators can manage groups that grant permissions."""
+
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
 
 
 @admin.register(StudentProfile)
@@ -48,14 +74,16 @@ class TeacherProfileAdmin(InstitutionScopedAdmin):
     autocomplete_fields = ("user",)
 
 
+class SchoolUserCreationForm(AdminUserCreationForm):
+    role = forms.ChoiceField(
+        label=_("Role"),
+        choices=[(User.Role.TEACHER, _("Teacher")), (User.Role.STUDENT, _("Student"))],
+    )
+
+
 @admin.register(User)
 class UserAdmin(InstitutionScopedAdmin, BaseUserAdmin):
-    """Extends Django's UserAdmin so `role` is visible and editable.
-
-    Subclassing rather than replacing keeps Django's password handling —
-    the admin never shows or accepts a raw password, and changes go
-    through the hashing form.
-    """
+    """Keep system permissions with the deployment operator."""
 
     institution_lookup = "institution"
 
@@ -91,6 +119,68 @@ class UserAdmin(InstitutionScopedAdmin, BaseUserAdmin):
             },
         ),
     )
+
+    school_add_fields = (
+        "username",
+        "role",
+        "first_name",
+        "last_name",
+        "email",
+        "password1",
+        "password2",
+    )
+    school_change_fields = ("username", "first_name", "last_name", "email", "is_active")
+
+    def _is_school_admin(self, request):
+        user = request.user
+        return user.is_staff and user.is_admin and user.institution_id is not None
+
+    def has_add_permission(self, request):
+        return (
+            request.user.is_superuser or self._is_school_admin(request)
+        ) and super().has_add_permission(request)
+
+    def has_change_permission(self, request, obj=None):
+        if not super().has_change_permission(request, obj):
+            return False
+        if request.user.is_superuser:
+            return True
+        return self._is_school_admin(request) and (
+            obj is None
+            or (
+                obj.institution_id == request.user.institution_id
+                and obj.role in {User.Role.TEACHER, User.Role.STUDENT}
+                and not obj.is_staff
+                and not obj.is_superuser
+            )
+        )
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser and super().has_delete_permission(request, obj)
+
+    def get_fieldsets(self, request, obj=None):
+        if request.user.is_superuser:
+            return super().get_fieldsets(request, obj)
+        if obj is None:
+            return [(None, {"fields": self.school_add_fields})]
+        fields = self.school_change_fields
+        if self.has_change_permission(request, obj):
+            fields += ("password",)
+        return [(None, {"fields": fields})]
+
+    def get_form(self, request, obj=None, **kwargs):
+        if obj is None and not request.user.is_superuser:
+            kwargs["form"] = SchoolUserCreationForm
+        return super().get_form(request, obj, **kwargs)
+
+    def save_model(self, request, obj, form, change):
+        if request.user.is_superuser:
+            super().save_model(request, obj, form, change)
+        elif change:
+            obj.save(update_fields=self.school_change_fields)
+        else:
+            obj.institution_id = request.user.institution_id
+            super().save_model(request, obj, form, change)
 
     @admin.display(description=_("name"), ordering="last_name")
     def get_full_name(self, obj):

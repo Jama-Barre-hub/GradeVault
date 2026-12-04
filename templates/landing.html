@@ -59,32 +59,6 @@ less than a font file, and they draw before anything else has loaded.
               <a class="btn big light" href="#how">{% translate "See how it works" %}</a>
             </div>
 
-            {% if demo_mode %}
-              <div class="demo-keys">
-                <p class="demo-keys-title">{% translate "Try it — no account needed" %}</p>
-
-                <table>
-                  <caption class="visually-hidden">{% translate "Demo sign-in details" %}</caption>
-                  <tbody>
-                    {% for label, username in demo_accounts %}
-                      <tr>
-                        <th scope="row">{{ label }}</th>
-                        <td><code>{{ username }}</code></td>
-                      </tr>
-                    {% endfor %}
-                    <tr>
-                      <th scope="row">{% translate "Password" %}</th>
-                      <td><code>{{ demo_password }}</code></td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                <p class="demo-keys-note">
-                  {% blocktranslate %}Sign in as the teacher and open a mark sheet, then as the student to see the grade. Every name and mark is fictional, and nothing you change is saved.{% endblocktranslate %}
-                </p>
-              </div>
-            {% endif %}
-
             <p class="hero-note">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <rect x="7" y="2" width="10" height="20" rx="2"></rect>
@@ -94,55 +68,6 @@ less than a font file, and they draw before anything else has loaded.
             </p>
           </div>
 
-          <div class="sample" aria-hidden="true">
-            <p class="sample-title">{% translate "Term 1 results" %}</p>
-
-            <div class="sample-stats">
-              <div class="sample-stat">
-                <b>87.05%</b><span>{% translate "Average" %}</span>
-              </div>
-              <div class="sample-stat">
-                <b>B+</b><span>{% translate "Grade" %}</span>
-              </div>
-              <div class="sample-stat">
-                <b>4 <small>{% translate "of 20" %}</small></b><span>{% translate "Position" %}</span>
-              </div>
-            </div>
-
-            <table class="sample-table">
-              <thead>
-                <tr>
-                  <th>{% translate "Subject" %}</th>
-                  <th>{% translate "Mark" %}</th>
-                  <th>{% translate "Grade" %}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>{% translate "Mathematics" %}</td>
-                  <td>92%</td>
-                  <td><span class="pill">A-</span></td>
-                </tr>
-                <tr>
-                  <td>{% translate "English" %}</td>
-                  <td>100%</td>
-                  <td><span class="pill">A</span></td>
-                </tr>
-                <tr>
-                  <td>{% translate "Biology" %}</td>
-                  <td>94%</td>
-                  <td><span class="pill">A-</span></td>
-                </tr>
-                <tr>
-                  <td>{% translate "Somali" %}</td>
-                  <td>89%</td>
-                  <td><span class="pill">B+</span></td>
-                </tr>
-              </tbody>
-            </table>
-
-            <p class="sample-note">{% translate "Example only. Not a real student." %}</p>
-          </div>
         </div>
       </section>
 
@@ -309,7 +234,7 @@ less than a font file, and they draw before anything else has loaded.
 
             <dt>{% translate "Can someone guess a student's password?" %}</dt>
             <dd>
-              {% blocktranslate %}Ten wrong attempts pause sign-in for that account on that device for twenty minutes. One student being paused never affects their classmates, even on a shared school connection.{% endblocktranslate %}
+              {% blocktranslate %}Ten failed attempts pause sign-in for that username and IP address for twenty minutes. Administrators also verify sign-in with an authenticator app.{% endblocktranslate %}
             </dd>
           </dl>
 
@@ -321,7 +246,7 @@ less than a font file, and they draw before anything else has loaded.
 
       <section class="closing">
         <div class="wrap">
-          <h2>{% translate "Ready to look inside?" %}</h2>
+          <h2>{% translate "Sign in to your school" %}</h2>
           <p>{% translate "Sign in with the account your school gave you." %}</p>
           <a class="btn big" href="{% url 'login' %}">{% translate "Sign in" %}</a>
         </div>

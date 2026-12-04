@@ -3,6 +3,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 from django.utils.translation import gettext_lazy as _
 
+from accounts.mfa import verify_mfa
 from config.health import healthz
 from schools.dashboards import dashboard, home
 from schools.publishing import term_publication
@@ -35,6 +36,7 @@ urlpatterns = [
         auth_views.LoginView.as_view(template_name="registration/login.html"),
         name="login",
     ),
+    path("verify/", verify_mfa, name="verify_mfa"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     # Teachers
     path("teacher/", teacher_home, name="teacher_home"),

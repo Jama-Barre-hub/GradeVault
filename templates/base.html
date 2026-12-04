@@ -29,7 +29,7 @@ and one less tap to reach anything.
       <nav class="menu">
         {% block nav %}
           <a href="{% url 'dashboard' %}"
-             class="{% if nav_active == 'home' %}on{% endif %}">
+             {% if nav_active == 'home' %}class="on" aria-current="page"{% endif %}>
             {% translate "Overview" %}
           </a>
 
@@ -63,13 +63,6 @@ and one less tap to reach anything.
     </aside>
 
     <div class="frame">
-
-      {% if demo_mode %}
-        <p class="demo-strip">
-          {% translate "Public demo" %} —
-          {% blocktranslate %}every name and mark here is fictional, and nothing you change is saved.{% endblocktranslate %}
-        </p>
-      {% endif %}
 
       <header class="topbar">
         <nav class="crumbs" aria-label="{% translate 'Breadcrumb' %}">
